@@ -7,6 +7,7 @@ _Last run: 2026-12-06, Godot 4.7.2.stable, Windows 10/11, headless._
 |-------|---------|--------|
 | Core logic | `godot --headless --path . res://tests/Test.tscn` | **PASS — 0 failures / 48 checks** |
 | UI smoke | `godot --headless --path . res://tests/UiSmoke.tscn` | **PASS — 0 failures / 9 screens** |
+| Gameplay autoplay | `godot --headless --path . res://tests/PlaySmoke.tscn` | **PASS — 8 real turns, 0 errors** |
 | Boot | `godot --headless --path . --quit-after 300 res://scenes/Main.tscn` | **PASS — no errors** |
 | Import | `godot --headless --path . --import` | **PASS — exit 0** |
 
@@ -30,6 +31,12 @@ Coverage includes:
 Instantiates and renders one frame of: main menu, world map, mode select,
 gameplay, result, shop, settings, daily reward, achievements. A script error or
 missing resource fails the run. All 9 screens pass.
+
+## Gameplay autoplay test (`tests/play_smoke.gd`)
+Boots the real gameplay screen, queries the live board for valid moves and
+executes **8 actual swaps** through the same input path as the player, waiting
+for every cascade animation. It asserts the board stays fully populated and the
+score increases. Observed run: score 0 → 1260, moves 27 → 19, 0 errors.
 
 ## Manual verification performed
 - Splash → menu → mode select → world map → level → gameplay boots.

@@ -37,6 +37,7 @@ _As of 2026-12-06._
 ## Verification
 - Logic tests: **48 checks, 0 failures**.
 - UI smoke: **9 screens, 0 failures**.
+- Gameplay autoplay: **8 real turns, 0 errors** (board stays filled, score rises).
 - Boot: no runtime errors.
 - Referenced screens all exist in `Router`; no dead buttons to missing screens.
 

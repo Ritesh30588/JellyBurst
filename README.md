@@ -60,9 +60,11 @@ or open the project in the Godot 4.7.2 editor and press F5.
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/Test.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/UiSmoke.tscn
+Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/PlaySmoke.tscn
 ```
 
-Expected: `TESTS_DONE failures=0` and `UI_SMOKE_DONE failures=0`.
+Expected: `TESTS_DONE failures=0`, `UI_SMOKE_DONE failures=0`,
+`PLAY_SMOKE_DONE ... errors=0`.
 
 ## Android APK
 
