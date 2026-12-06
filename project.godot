@@ -1,0 +1,41 @@
+; Engine configuration file.
+; SugarSprout: Match Adventure
+
+config_version=5
+
+[application]
+
+config/name="SugarSprout: Match Adventure"
+config/version="1.0.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://assets/images/icon.svg"
+
+[autoload]
+
+SaveManager="*res://scripts/autoload/save_manager.gd"
+GameState="*res://scripts/autoload/game_state.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+LevelDB="*res://scripts/autoload/level_db.gd"
+Router="*res://scripts/autoload/router.gd"
+Ads="*res://scripts/autoload/ads.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=540
+window/size/window_height_override=960
+window/handheld/orientation=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+
+[audio]
+
+buses/default_bus_layout=""
