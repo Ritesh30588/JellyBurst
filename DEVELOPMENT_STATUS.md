@@ -31,8 +31,10 @@ _As of 2026-12-06._
 | VFX | ✅ Done | Particles, screen shake, tweened cascades |
 | Ads | ⚠️ Prepared only | No plugin; fallback grants reward instantly |
 | Android export config | ✅ Configured | `export_presets.cfg`, ARM64 + ARMv7 |
-| CI APK build | ✅ Workflow ready | GitHub Actions `barichello/godot-ci:4.7.2` |
-| **APK file** | ❌ Not built locally | Blocked on missing JDK/SDK/templates; use CI |
+| CI APK build | ✅ Verified | GitHub Actions run **success**; artifact downloaded |
+| **APK file** | ✅ Built | `build\JellyBurst-debug.apk` (55.7 MB), signed, package `com.jellyburst.game` |
+| GitHub repo | ✅ Live | https://github.com/Ritesh30588/JellyBurst |
+| Release | ✅ Published | https://github.com/Ritesh30588/JellyBurst/releases/tag/v1.0.0 |
 
 ## Verification
 - Logic tests: **48 checks, 0 failures**.
@@ -42,16 +44,17 @@ _As of 2026-12-06._
 - Referenced screens all exist in `Router`; no dead buttons to missing screens.
 
 ## Known limitations (not hidden)
-1. No APK exists on this machine yet — the cloud workflow must run once.
+1. The APK is **debug-signed** (not Play Store ready) and ~56 MB.
 2. AdMob is not integrated; the "Remove Ads" purchase is cosmetic.
 3. Art and audio are generated at runtime / synthesised; they are original but
    not final-production quality.
 4. Daily Challenge reuses campaign levels by date, not bespoke daily puzzles.
 5. No leaderboard/cloud save; progress is device-local.
 6. Mascot is static art; animated character reactions are not implemented.
+7. Local export still needs JDK/Android SDK/export templates; CI is the build path.
 
 ## Next steps
-1. Push to GitHub and run the APK workflow; download and test the artifact.
-2. Optionally deepen daily challenge generation.
+1. Install `build\JellyBurst-debug.apk` on a device and play-test.
+2. Deepen daily challenge generation.
 3. Integrate AdMob with test IDs and a consent flow.
 4. Replace code-drawn art with a sprite pass if desired.

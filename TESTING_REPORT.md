@@ -45,6 +45,22 @@ score increases. Observed run: score 0 → 1260, moves 27 → 19, 0 errors.
 - Result screen receives win/lose payload and renders stars/coins.
 - Pause overlay resume/restart/quit work.
 
+## APK verification (cloud build)
+| Check | Result |
+|-------|--------|
+| GitHub Actions run | **success** (`Build Android APK`) |
+| Artifact | `JellyBurst-debug-apk` downloaded |
+| File | `build\JellyBurst-debug.apk` — 58,376,868 bytes (55.7 MB) |
+| Archive integrity | 201 zip entries; `AndroidManifest.xml`, `resources.arsc`, `classes.dex` present |
+| Native libs | `lib/arm64-v8a/libgodot_android.so` + `lib/armeabi-v7a/libgodot_android.so` |
+| Signature | `META-INF/ANDROIDD.RSA`, `ANDROIDD.SF`, `MANIFEST.MF` |
+| Package / version | `com.jellyburst.game` / `1.0.0` (read from binary manifest) |
+| Launcher label | `JellyBurst` string present in `resources.arsc` |
+| Release | https://github.com/Ritesh30588/JellyBurst/releases/tag/v1.0.0 |
+
+Not yet verified: installation and gameplay on a physical Android device
+(no device/emulator attached to this machine).
+
 ## Known limitations
 - **APK not built locally** — no Android export templates/JDK/SDK on this machine;
   the CI workflow is the delivery path (see `ANDROID_BUILD_GUIDE.md`).
