@@ -15,8 +15,8 @@ func _ready() -> void:
 	var v := UIKit.vbox(16)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(v)
-	v.add_child(UIKit.title("SugarSprout", 84))
-	v.add_child(UIKit.label("Match Adventure", 30, Palette.MUTED))
+	v.add_child(UIKit.title("JellyBurst", 88))
+	v.add_child(UIKit.label("Match • Blast • Conquer!", 28, Palette.MUTED))
 	v.add_child(UIKit.spacer(26))
 	v.add_child(UIKit.button("PLAY", 34, Palette.ACCENT, _on_play))
 	var daily_text := "DAILY CHALLENGE"
@@ -27,7 +27,7 @@ func _ready() -> void:
 	v.add_child(UIKit.button("ACHIEVEMENTS", 27, Palette.PANEL_LIGHT, _on_achievements))
 	v.add_child(UIKit.button("SETTINGS", 27, Palette.PANEL_LIGHT, _on_settings))
 	v.add_child(UIKit.spacer(18))
-	v.add_child(UIKit.label("v1.0.0  •  Original Match-3 Adventure", 18, Palette.MUTED))
+	v.add_child(UIKit.label("v1.0.0  •  JellyBurst Studios", 18, Palette.MUTED))
 
 func _build_top_bar() -> void:
 	var bar := UIKit.hbox(10)

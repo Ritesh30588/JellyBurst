@@ -1,0 +1,101 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - build
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    environment: apk-build
+    container:
+      image: barichello/godot-ci:4.7.2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        run: |
+          godot --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "JAVA_HOME=$JAVA_HOME"
+          ls -la /root/.local/share/godot/export_templates || true
+
+      - name: Install export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates
+          if [ -d /root/.local/share/godot/export_templates/4.7.2.stable ]; then
+            mv /root/.local/share/godot/export_templates/4.7.2.stable ~/.local/share/godot/export_templates/4.7.2.stable
+          fi
+
+      - name: Configure Godot editor settings for Android
+        run: |
+          CFG="$HOME/.config/godot"
+          mkdir -p "$CFG"
+          FILE="$CFG/editor_settings-4.7.tres"
+          if [ ! -f "$FILE" ]; then
+            OTHER=$(ls "$CFG"/editor_settings-*.tres 2>/dev/null | head -n1 || true)
+            if [ -n "$OTHER" ]; then FILE="$OTHER"; fi
+          fi
+          if [ ! -f "$FILE" ] && [ -f /root/.config/godot/editor_settings-4.7.tres ]; then
+            cp /root/.config/godot/editor_settings-4.7.tres "$FILE"
+          fi
+          if [ ! -f "$FILE" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$FILE"
+          fi
+          JH="${JAVA_HOME}"
+          if [ -z "$JH" ]; then
+            JH=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")
+          fi
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          sed -i '/^export\/android\/java_sdk_path =/d; /^export\/android\/android_sdk_path =/d' "$FILE"
+          sed -i "/^\[resource\]/a export/android/java_sdk_path = \"$JH\"" "$FILE"
+          sed -i "/^\[resource\]/a export/android/android_sdk_path = \"$SDK\"" "$FILE"
+          echo "Using settings: $FILE"
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Run logic tests
+        run: godot --headless --path . res://tests/Test.tscn
+
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          sed -i "s|^keystore/debug=.*|keystore/debug=\"$GITHUB_WORKSPACE/debug.keystore\"|" export_presets.cfg
+          grep -n "keystore/debug" export_presets.cfg
+
+      - name: Export APK
+        run: |
+          mkdir -v -p build
+          set -o pipefail
+          godot --headless --path . --export-debug "Android" build/JellyBurst.apk 2>&1 | tee export.log
+
+      - name: Verify APK exists
+        run: |
+          ls -lh build/ || true
+          test -f build/JellyBurst.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyBurst-debug-apk
+          path: build/JellyBurst.apk
+          if-no-files-found: error

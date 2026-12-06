@@ -15,8 +15,8 @@ func _ready() -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		v.add_child(icon)
-	v.add_child(UIKit.title("SugarSprout", 78))
-	v.add_child(UIKit.label("Match Adventure", 32, Palette.MUTED))
+	v.add_child(UIKit.title("JellyBurst", 84))
+	v.add_child(UIKit.label("Match • Blast • Conquer!", 30, Palette.MUTED))
 	v.add_child(UIKit.spacer(36))
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(380, 16)

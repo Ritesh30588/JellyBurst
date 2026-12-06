@@ -1,5 +1,5 @@
 extends Node
-## Headless test runner for SugarSprout core logic.
+## Headless test runner for JellyBurst core logic.
 ## Run: godot --headless --path . res://tests/Test.tscn
 
 const BoardLogicScript := preload("res://scripts/core/board_logic.gd")
@@ -34,7 +34,7 @@ func make_board(rows: Array) -> BoardLogic:
 	return b
 
 func _ready() -> void:
-	print("=== SugarSprout tests ===")
+	print("=== JellyBurst tests ===")
 	test_generation()
 	test_horizontal_match()
 	test_vertical_match()
@@ -51,6 +51,7 @@ func _ready() -> void:
 	test_clear_and_blockers()
 	test_clone()
 	test_solvability_after_turn()
+	test_level_database()
 	print("TESTS_DONE failures=%d checks=%d" % [failures, checks])
 	await get_tree().process_frame
 	get_tree().quit(1 if failures > 0 else 0)
@@ -274,6 +275,13 @@ func test_clone() -> void:
 	var c := b.clone()
 	c.get_cell(Vector2i(0, 0)).color = 99
 	check(b.get_cell(Vector2i(0, 0)).color != 99, "clone is independent")
+
+func test_level_database() -> void:
+	check_eq(LevelDB.count(), 100, "100 levels loaded")
+	var report := LevelDB.validate()
+	check(report["ok"], "level database validates: " + str(report["errors"]))
+	check_eq(int(LevelDB.get_level(1).get("id", 0)), 1, "level 1 readable")
+	check_eq(int(LevelDB.get_level(100).get("id", 0)), 100, "level 100 readable")
 
 func test_solvability_after_turn() -> void:
 	var b := BoardLogic.new(8, 8, 6, 77)

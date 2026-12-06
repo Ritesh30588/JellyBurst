@@ -1,6 +1,6 @@
 class_name Palette
 extends RefCounted
-## Central colour palette for the SugarSprout world.
+## Central colour palette for the JellyBurst world.
 
 const CANDY: Array[Color] = [
 	Color("ff5a6e"), # 0 strawberry

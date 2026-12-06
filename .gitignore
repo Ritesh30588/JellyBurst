@@ -9,11 +9,11 @@ build/
 *.aab
 *.pck
 
-# CI generated
+# CI / tooling output
 debug.keystore
 export_credentials.cfg
-export.log
-export-log.txt
+*.log
+test_out.txt
 
 # OS
 Thumbs.db

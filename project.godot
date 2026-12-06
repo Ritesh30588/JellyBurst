@@ -1,15 +1,17 @@
 ; Engine configuration file.
-; SugarSprout: Match Adventure
+; JellyBurst: Match Adventure — Match • Blast • Conquer!
 
 config_version=5
 
 [application]
 
-config/name="SugarSprout: Match Adventure"
+config/name="JellyBurst: Match Adventure"
+config/description="A colorful Match-3 puzzle adventure with jelly pieces, special candies, powerful boosters and spectacular chain reactions."
 config/version="1.0.0"
+config/icon="res://assets/images/icon.svg"
+config/copyright="© 2026 JellyBurst Studios"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/icon="res://assets/images/icon.svg"
 
 [autoload]
 
@@ -35,7 +37,3 @@ window/stretch/aspect="keep"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-
-[audio]
-
-buses/default_bus_layout=""

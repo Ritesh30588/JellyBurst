@@ -230,7 +230,7 @@ func _setup_level() -> void:
 	while not board.has_valid_move() and guard < 40:
 		board.shuffle()
 		guard += 1
-	objectives = level.get("objectives", [{"type": "score", "target": 2000}])
+	objectives = level.get("objectives", [{"type": "score", "target": 2000}]).duplicate(true)
 	for o in objectives:
 		if o["type"] == "score":
 			target_score = int(o["target"])
@@ -245,6 +245,12 @@ func _setup_level() -> void:
 			time_left = 120.0
 	jelly_total = _count_blockers([BoardLogic.Blocker.JELLY])
 	blocker_total = _count_blockers([BoardLogic.Blocker.CRATE, BoardLogic.Blocker.STONE, BoardLogic.Blocker.CHOCOLATE])
+	# Clamp obstacle objectives to what actually exists after the board settles.
+	for o in objectives:
+		if o["type"] == "jelly":
+			o["target"] = mini(int(o["target"]), jelly_total)
+		elif o["type"] == "blocker":
+			o["target"] = mini(int(o["target"]), blocker_total)
 	score = 0
 	chain = 0
 	selected = Vector2i(-1, -1)
