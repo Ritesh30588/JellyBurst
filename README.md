@@ -69,9 +69,15 @@ Expected: `TESTS_DONE failures=0`, `UI_SMOKE_DONE failures=0`,
 ## Android APK
 
 The APK is built in the cloud by `.github/workflows/build-apk.yml` using
-`barichello/godot-ci:4.7.2` (Godot + JDK + Android SDK preinstalled). Push to a
-GitHub repo and download the `JellyBurst-debug-apk` artifact. See
-`ANDROID_BUILD_GUIDE.md` for exact steps and the local-SDK limitation.
+`barichello/godot-ci:4.7.2` (Godot + JDK + Android SDK preinstalled).
+
+- GitHub repo: **https://github.com/Ritesh30588/JellyBurst**
+- Workflow: **Actions → Build Android APK**
+- Artifact: `JellyBurst-debug-apk`
+- Verified build: package `com.jellyburst.game`, version 1.0.0, ARM64 + ARMv7,
+  signed debug APK (~56 MB).
+
+See `ANDROID_BUILD_GUIDE.md` for exact steps and the local-SDK limitation.
 
 ## Documentation
 

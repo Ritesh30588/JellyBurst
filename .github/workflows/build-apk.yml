@@ -8,6 +8,9 @@ on:
       - build
     tags:
       - "v*"
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
 
 permissions:
   contents: write

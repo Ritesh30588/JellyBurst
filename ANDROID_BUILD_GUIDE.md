@@ -8,21 +8,28 @@ GitHub Actions runner using the `barichello/godot-ci:4.7.2` image, which ships
 Godot + JDK + Android SDK + export templates.
 
 ## Option A — GitHub Actions (recommended)
-1. Create a GitHub repo (e.g. `JellyBurst`) and push this folder:
-   ```
-   git remote add origin https://github.com/<user>/JellyBurst.git
-   git branch -M main
-   git push -u origin main
-   ```
-2. The workflow `.github/workflows/build-apk.yml` triggers on push to `main`/`build`,
-   on tags `v*`, or manually via **Actions → Build Android APK → Run workflow**.
-3. It will:
-   - import the project,
-   - run the logic tests (`tests/Test.tscn`) and fail the build if they fail,
-   - generate a debug keystore,
-   - export `build/JellyBurst.apk`,
-   - upload the `JellyBurst-debug-apk` artifact.
-4. Download the artifact from the workflow run.
+The repo already exists: **https://github.com/Ritesh30588/JellyBurst**
+
+The workflow `.github/workflows/build-apk.yml` triggers on push to `main`/`build`,
+on tags `v*`, or manually via **Actions → Build Android APK → Run workflow**.
+It will:
+- import the project,
+- run the logic tests (`tests/Test.tscn`) and fail the build if they fail,
+- generate a debug keystore,
+- export `build/JellyBurst.apk`,
+- upload the `JellyBurst-debug-apk` artifact.
+
+**Verified run:** workflow completed successfully and produced a ~56 MB signed
+debug APK. Local copy: `C:\Users\ASUS\JellyBurst\build\JellyBurst-debug.apk`.
+Manifest check: package `com.jellyburst.game`, version 1.0.0, ARM64 + ARMv7,
+`META-INF/ANDROIDD.RSA` signature present, launcher label `JellyBurst`.
+
+To replicate from a fresh clone:
+```
+git clone https://github.com/Ritesh30588/JellyBurst.git
+cd JellyBurst
+git push origin main   # after your changes
+```
 
 ## Option B — local build (requires setup)
 1. Install **JDK 17** and **Android SDK** (Build-Tools + Platform 34).
