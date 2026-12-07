@@ -7,6 +7,27 @@ var color_index: int = 0
 var special: int = 0
 var blocker: int = 0
 var radius: float = 26.0
+var selected := false
+var flash := 0.0
+var glow := 0.0
+var _tick := 0.0
+
+func _ready() -> void:
+	# Only candies that animate (selected, special, flashing) need to redraw.
+	# Keeping idle candies static saves a lot of mobile GPU/CPU for vector art.
+	set_process(selected or special != 0 or flash > 0.0)
+
+func _process(delta: float) -> void:
+	_tick += delta
+	queue_redraw()
+
+func set_selected(on: bool) -> void:
+	if selected == on:
+		return
+	selected = on
+	set_process(selected or special != 0)
+	_tick = 0.0
+	queue_redraw()
 
 func set_data(c: int, sp: int, blk: int = 0) -> void:
 	if c == color_index and sp == special and blk == blocker:
@@ -15,6 +36,7 @@ func set_data(c: int, sp: int, blk: int = 0) -> void:
 	color_index = c
 	special = sp
 	blocker = blk
+	set_process(selected or special != 0)
 	queue_redraw()
 
 # ---------------------------------------------------------------------------
@@ -59,6 +81,9 @@ func _leaf(at: Vector2, size: float, angle: float) -> void:
 func _draw() -> void:
 	var r := radius
 	_ellipse(Vector2(0, r * 0.80), Vector2(r * 0.82, r * 0.20), Color(0, 0, 0, 0.20))
+	if glow > 0.0:
+		draw_circle(Vector2.ZERO, r * 1.22, Color(1, 1, 1, 0.16 * glow))
+		draw_arc(Vector2.ZERO, r * 1.16, 0, TAU, 40, Color(1, 1, 1, 0.75 * glow), 3.0, true)
 	match color_index % 6:
 		0:
 			_strawberry(r)
@@ -73,7 +98,21 @@ func _draw() -> void:
 		5:
 			_grape(r)
 	_draw_special(r)
+	if special != 0:
+		for i in 3:
+			var a := _tick * 1.6 + TAU * float(i) / 3.0
+			var tw := 0.5 + 0.5 * sin(_tick * 5.0 + float(i) * 2.0)
+			draw_circle(Vector2(cos(a), sin(a)) * r * 1.18, 1.8 + tw * 2.0, Color(1, 1, 1, 0.35 + 0.45 * tw))
 	_draw_blocker_overlay(r)
+	if selected:
+		var pulse := 0.5 + 0.5 * sin(_tick * 7.0)
+		draw_arc(Vector2.ZERO, r * (1.16 + 0.05 * pulse), 0, TAU, 44, Color(1, 1, 1, 0.95), 4.0, true)
+		draw_arc(Vector2.ZERO, r * (1.04 + 0.09 * pulse), 0, TAU, 44, Color(1.0, 0.84, 0.32, 0.95), 3.0, true)
+		for i in 4:
+			var a := TAU * float(i) / 4.0 + _tick * 1.6
+			draw_circle(Vector2(cos(a), sin(a)) * r * 1.22, 3.0, Palette.GOLD)
+	if flash > 0.0:
+		draw_circle(Vector2.ZERO, r * 0.98, Color(1, 1, 1, 0.85 * flash))
 
 # 0 - strawberry -------------------------------------------------------------
 func _strawberry(r: float) -> void:

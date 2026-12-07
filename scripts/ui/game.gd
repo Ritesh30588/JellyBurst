@@ -53,6 +53,12 @@ var pause_overlay: Control
 var end_button: Button
 var score_bar: ProgressBar
 var target_label: Label
+var hud_panel: Panel
+var flash_rect: ColorRect
+var rush_rect: TextureRect
+var shine_rect: TextureRect
+var shown_score := 0
+var _score_tween: Tween
 
 func _ready() -> void:
 	level_id = GameState.current_level_id
@@ -71,10 +77,27 @@ func _ready() -> void:
 	_build_board()
 	_build_boosters()
 	_build_pause_overlay()
+	# Draw the board below the HUD/booster cards so candies never spill over
+	# them while falling in from above the board.
+	move_child(world, hud_panel.get_index())
+	# Sugar-rush glow sits above the board but below the HUD text.
+	if rush_rect != null:
+		move_child(rush_rect, hud_panel.get_index())
 	_setup_level()
 	_rebuild_views()
 	_update_hud()
 	AudioManager.play_music()
+	_start_shine()
+
+func _start_shine() -> void:
+	if shine_rect == null:
+		return
+	var start := Vector2(-320, -cell_size * 2.0)
+	var finish := Vector2(cell_size * 8.0 + 120.0, -cell_size * 2.0)
+	var t := create_tween()
+	t.set_loops()
+	t.tween_interval(2.4)
+	t.tween_property(shine_rect, "position", finish, 1.5).from(start).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _build_background() -> void:
 	var region: int = int(level.get("region", 0))
@@ -91,6 +114,25 @@ func _build_background() -> void:
 		dot.add_theme_stylebox_override("panel", sb)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(dot)
+	# Slow drifting sparkles for a living background.
+	var amb := CPUParticles2D.new()
+	amb.texture = dot_texture
+	amb.amount = 18
+	amb.lifetime = 7.0
+	amb.preprocess = 4.0
+	amb.position = Vector2(360, 700)
+	amb.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	amb.emission_rect_extents = Vector2(350, 620)
+	amb.direction = Vector2(0, -1)
+	amb.spread = 40.0
+	amb.gravity = Vector2(0, -6)
+	amb.initial_velocity_min = 3.0
+	amb.initial_velocity_max = 14.0
+	amb.scale_amount_min = 0.5
+	amb.scale_amount_max = 1.6
+	amb.color = Color(1, 1, 1, 0.38)
+	amb.emitting = true
+	add_child(amb)
 
 func _label(text: String, size: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := UIKit.label(text, size, color, align)
@@ -112,6 +154,7 @@ func _pill(text: String, size: int, bg: Color, fg: Color) -> Label:
 # ---------------------------------------------------------------------------
 func _build_hud() -> void:
 	var hud := Panel.new()
+	hud_panel = hud
 	hud.position = Vector2(MARGIN, 10)
 	hud.size = Vector2(720 - MARGIN * 2, 238)
 	var card := UIKit.style_box(Palette.CARD, 26, Color(1, 1, 1, 0.9), 3)
@@ -185,13 +228,36 @@ func _build_hud() -> void:
 	obj_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(obj_row)
 	# Combo popup
-	combo_label = UIKit.label("", 40, Palette.GOLD)
+	combo_label = UIKit.label("", 52, Palette.GOLD)
 	combo_label.add_theme_color_override("font_outline_color", Color(0.16, 0.09, 0.28, 0.95))
-	combo_label.add_theme_constant_override("outline_size", 10)
-	combo_label.position = Vector2(0, 380)
-	combo_label.size = Vector2(720, 60)
+	combo_label.add_theme_constant_override("outline_size", 12)
+	combo_label.position = Vector2(0, 366)
+	combo_label.size = Vector2(720, 76)
 	combo_label.modulate = Color(1, 1, 1, 0)
 	add_child(combo_label)
+	# Full-screen sugar-rush glow for big combos.
+	rush_rect = TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 0.86, 0.35, 1))
+	grad.set_color(1, Color(1, 0.5, 0.2, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 128
+	gt.height = 128
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	rush_rect.texture = gt
+	rush_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rush_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rush_rect.position = Vector2.ZERO
+	rush_rect.size = Vector2(720, 1280)
+	rush_rect.modulate = Color(1, 1, 1, 0)
+	rush_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rmat := CanvasItemMaterial.new()
+	rmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	rush_rect.material = rmat
+	add_child(rush_rect)
 	# Toast
 	toast_label = UIKit.label("", 24, Palette.INK)
 	toast_label.position = Vector2(0, 1210)
@@ -243,8 +309,36 @@ func _build_board() -> void:
 	world.add_child(board_view)
 	candy_layer = Node2D.new()
 	world.add_child(candy_layer)
+	# Diagonal light sweep that keeps the board feeling alive between moves.
+	shine_rect = TextureRect.new()
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1, 1, 1, 0.0))
+	sg.set_color(1, Color(1, 1, 1, 0.0))
+	sg.add_point(0.5, Color(1, 1, 1, 0.42))
+	var sgt := GradientTexture2D.new()
+	sgt.gradient = sg
+	sgt.width = 128
+	sgt.height = 4
+	shine_rect.texture = sgt
+	shine_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shine_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	shine_rect.size = Vector2(170, cell_size * 11.0)
+	shine_rect.position = Vector2(-320, -cell_size * 2.0)
+	shine_rect.rotation = 0.34
+	shine_rect.pivot_offset = shine_rect.size * 0.5
+	shine_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var smat := CanvasItemMaterial.new()
+	smat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	shine_rect.material = smat
+	world.add_child(shine_rect)
 	fx_layer = Node2D.new()
 	world.add_child(fx_layer)
+	# Board-local flash overlay (specials / celebrations).
+	flash_rect = ColorRect.new()
+	flash_rect.size = Vector2(cell_size * 8.0, cell_size * 8.0)
+	flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world.add_child(flash_rect)
 
 func _build_boosters() -> void:
 	var bar := Panel.new()
@@ -580,6 +674,7 @@ func _do_swap(a: Vector2i, b: Vector2i) -> void:
 		busy = false
 		return
 	AudioManager.play_sfx("swap")
+	_haptic(10)
 	moves_left -= 1
 	_update_hud()
 	await _resolve_all(b)
@@ -608,14 +703,35 @@ func _animate_swap(a: Vector2i, b: Vector2i, dur: float) -> void:
 	var vb: CandyView = views[b.y][b.x]
 	views[a.y][a.x] = vb
 	views[b.y][b.x] = va
+	var pa := _cell_pos(a)
+	var pb := _cell_pos(b)
 	var t := create_tween()
 	t.set_parallel(true)
-	t.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	if va != null:
-		t.tween_property(va, "position", _cell_pos(b), dur)
+		_arc_move(t, va, pa, pb, -cell_size * 0.22, dur)
+		_pulse_scale(va, dur)
+		t.tween_property(va, "rotation", 0.12, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if vb != null:
-		t.tween_property(vb, "position", _cell_pos(a), dur)
+		_arc_move(t, vb, pb, pa, cell_size * 0.18, dur)
+		_pulse_scale(vb, dur)
+		t.tween_property(vb, "rotation", -0.12, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await t.finished
+	if va != null and is_instance_valid(va):
+		va.rotation = 0.0
+	if vb != null and is_instance_valid(vb):
+		vb.rotation = 0.0
+
+func _arc_move(t: Tween, node: Node2D, from: Vector2, to: Vector2, lift: float, dur: float) -> void:
+	var mid := (from + to) * 0.5 + Vector2(0, lift)
+	var move := func(u: float) -> void:
+		if is_instance_valid(node):
+			node.position = from.lerp(mid, u).lerp(mid.lerp(to, u), u)
+	t.tween_method(move, 0.0, 1.0, dur)
+
+func _pulse_scale(node: Node2D, dur: float) -> void:
+	var ts := create_tween()
+	ts.tween_property(node, "scale", Vector2(1.14, 1.14), dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ts.tween_property(node, "scale", Vector2.ONE, dur * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _resolve_all(origin: Vector2i) -> void:
 	chain = 0
@@ -627,12 +743,26 @@ func _resolve_all(origin: Vector2i) -> void:
 		var step := board.prepare_step(origin)
 		if not step["matched"]:
 			break
-		score += int(step["score"])
+		var gained := int(step["score"])
+		score += gained
 		_update_hud()
+		var cleared: Array = step["cleared"]
+		var special_hit := false
+		for p in cleared:
+			var cc: BoardLogic.Cell = board.grid[p.y][p.x]
+			if cc.special != 0:
+				special_hit = true
+				break
 		if chain >= 2:
 			_show_combo(chain)
-		var cleared: Array = step["cleared"]
-		await _animate_clear(cleared)
+			AudioManager.play_sfx("combo")
+		if special_hit:
+			AudioManager.play_sfx("explosion")
+			_screen_flash(Palette.GOLD, 0.22)
+			_sugar_rush(Palette.GOLD)
+			shake_amount = minf(18.0, shake_amount + 7.0)
+			_haptic(45)
+		await _animate_clear(cleared, gained)
 		var dict: Dictionary = {}
 		for p in cleared:
 			dict[p] = true
@@ -643,6 +773,7 @@ func _resolve_all(origin: Vector2i) -> void:
 			var vv = views[sp["cell"].y][sp["cell"].x]
 			if vv != null:
 				vv.set_data(c.color, c.special, c.blocker)
+				_special_spawn_fx(vv)
 		var fall := board.gravity()
 		var new_cells := board.refill()
 		await _animate_fall(fall, new_cells)
@@ -650,33 +781,55 @@ func _resolve_all(origin: Vector2i) -> void:
 		origin = Vector2i(-1, -1)
 	board.chain_count = 0
 
-func _animate_clear(cells: Array) -> void:
+func _animate_clear(cells: Array, gained: int = 0) -> void:
 	if cells.is_empty():
 		return
-	var t := create_tween()
-	t.set_parallel(true)
-	var any := false
+	var center := Vector2.ZERO
+	var count := 0
+	var dominant: Color = Palette.GOLD
+	var ring_budget := 10
 	for p in cells:
 		var v = views[p.y][p.x]
-		if v != null:
-			any = true
-			t.tween_property(v, "scale", Vector2(0.05, 0.05), 0.16)
-			t.tween_property(v, "rotation", randf_range(-2.0, 2.0), 0.16)
-			var col: Color = Palette.candy(0)
-			var c: BoardLogic.Cell = board.grid[p.y][p.x]
-			if c.color >= 0:
-				col = Palette.candy(c.color)
-			_spawn_burst(_cell_pos(p), col, 10)
-	if not any:
-		return
+		var c: BoardLogic.Cell = board.grid[p.y][p.x]
+		var col: Color = Palette.candy(c.color) if c.color >= 0 else Palette.GOLD
+		center += _cell_pos(p)
+		count += 1
+		if count == 1:
+			dominant = col
+		if v == null:
+			continue
+		var delay := float((p.x + p.y) % 4) * 0.012
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(v, "scale", Vector2(1.30, 1.30), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(v, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.07)
+		tw.parallel().tween_property(v, "rotation", randf_range(-0.4, 0.4), 0.07)
+		tw.tween_property(v, "scale", Vector2(0.0, 0.0), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(v, "modulate", Color(2.0, 2.0, 2.0, 0.0), 0.13)
+		_spawn_burst(_cell_pos(p), col, 14 if cells.size() <= 8 else 7)
+		if ring_budget > 0:
+			_spawn_ring(_cell_pos(p), col, cell_size * 0.55, 0.30)
+			ring_budget -= 1
+	if count > 0:
+		center /= float(count)
+		if gained > 0:
+			_float_text(center, "+%d" % gained, Palette.GOLD, 32 + (10 if cells.size() >= 5 else 0))
+		if cells.size() >= 4:
+			_spawn_ring(center, dominant, cell_size * 1.15, 0.42)
+		if cells.size() >= 5:
+			_spawn_burst(center, dominant, 24)
+			shake_amount = minf(20.0, shake_amount + 6.0)
+			_haptic(22)
 	AudioManager.play_sfx("match")
-	shake_amount = minf(10.0, shake_amount + 2.0)
-	await t.finished
+	shake_amount = minf(14.0, shake_amount + clampf(float(cells.size()) * 0.7, 1.5, 5.0))
+	if cells.size() < 5:
+		_haptic(8)
+	await get_tree().create_timer(0.17).timeout
 	for p in cells:
-		var v2 = views[p.y][p.x]
-		if v2 != null:
-			v2.queue_free()
-			views[p.y][p.x] = null
+		var ref = views[p.y][p.x]
+		if ref != null and is_instance_valid(ref):
+			ref.queue_free()
+		views[p.y][p.x] = null
 
 func _animate_fall(fall: Array, new_cells: Array) -> void:
 	# Build a cell -> view reference map from current positions
@@ -696,21 +849,22 @@ func _animate_fall(fall: Array, new_cells: Array) -> void:
 			refs.erase(frm)
 	var t := create_tween()
 	t.set_parallel(true)
-	t.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var any := false
 	for cell in refs.keys():
 		var v = refs[cell]
 		views[cell.y][cell.x] = v
-		t.tween_property(v, "position", _cell_pos(cell), 0.15)
+		t.tween_property(v, "position", _cell_pos(cell), 0.26).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		any = true
 	var idx := 0
 	for p in new_cells:
 		var c: BoardLogic.Cell = board.grid[p.y][p.x]
 		if c.color < 0:
 			continue
-		var v2 := _make_candy_view(c, _cell_pos(p) - Vector2(0, cell_size * (3.0 + float(idx % 3))))
+		var v2 := _make_candy_view(c, _cell_pos(p) - Vector2(randf_range(-6, 6), cell_size * (3.2 + float(idx % 3))))
+		v2.scale = Vector2(0.86, 1.14)
 		views[p.y][p.x] = v2
-		t.tween_property(v2, "position", _cell_pos(p), 0.24)
+		t.tween_property(v2, "position", _cell_pos(p), 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(float(idx % 4) * 0.02)
+		t.tween_property(v2, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		any = true
 		idx += 1
 	if any:
@@ -806,7 +960,10 @@ func _apply_booster_at(cell: Vector2i) -> void:
 func _use_clear_booster(dict: Dictionary) -> void:
 	busy = true
 	AudioManager.play_sfx("explosion")
-	shake_amount = 10.0
+	shake_amount = 12.0
+	_haptic(40)
+	_screen_flash(Palette.GOLD, 0.18)
+	_sugar_rush(Palette.GOLD)
 	await _animate_clear(dict.keys())
 	board.apply_clear(dict)
 	var fall := board.gravity()
@@ -837,6 +994,9 @@ func _do_shuffle(from_booster: String) -> void:
 				t2.tween_property(views[y][x], "scale", Vector2.ONE, 0.2)
 	await t2.finished
 	_update_booster_button(from_booster)
+	_spawn_ring(Vector2(4, 4) * cell_size, Color("9d7bff"), cell_size * 4.2, 0.5)
+	_sugar_rush(Color("9d7bff"))
+	_haptic(25)
 	_toast("Board shuffled")
 	busy = false
 
@@ -846,7 +1006,10 @@ func _do_shuffle(from_booster: String) -> void:
 func _update_hud() -> void:
 	if score_label == null:
 		return
-	score_label.text = str(score)
+	if score != shown_score:
+		_animate_score()
+	else:
+		score_label.text = str(score)
 	coins_label.text = "● %d" % int(SaveManager.data.get("coins", 0))
 	if score_bar != null:
 		var has_target := target_score > 0 and not endless
@@ -902,16 +1065,38 @@ func _update_booster_button(id: String) -> void:
 	b.set_count(SaveManager.booster_count(id))
 
 func _show_combo(n: int) -> void:
-	var texts := ["", "", "COMBO x2!", "SUGAR RUSH x3!", "SWEET x4!", "INSANE x5!", "LEGENDARY!"]
-	var txt: String = texts[clampi(n, 0, texts.size() - 1)]
-	combo_label.text = txt
+	var texts := ["", "", "NICE!", "SWEET x3!", "SUGAR RUSH x4!", "INSANE x5!", "LEGENDARY!"]
+	var cols := [
+		Palette.GOLD, Palette.GOLD, Color("ffd24a"), Color("ff9a3d"),
+		Color("ff5f9e"), Color("b57bff"), Color("4d9bff")
+	]
+	var i := clampi(n, 0, texts.size() - 1)
+	combo_label.text = texts[i]
+	combo_label.add_theme_color_override("font_color", cols[i])
 	combo_label.modulate = Color(1, 1, 1, 1)
-	combo_label.scale = Vector2(0.6, 0.6)
-	combo_label.pivot_offset = Vector2(360, 30)
+	combo_label.scale = Vector2(0.2, 0.2)
+	combo_label.rotation = -0.09
+	combo_label.pivot_offset = Vector2(360, 38)
 	var t := create_tween()
 	t.set_parallel(true)
-	t.tween_property(combo_label, "scale", Vector2(1.15, 1.15), 0.18)
-	t.tween_property(combo_label, "modulate", Color(1, 1, 1, 0), 0.9).set_delay(0.35)
+	t.tween_property(combo_label, "scale", Vector2(1.3, 1.3), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(combo_label, "rotation", 0.04, 0.16)
+	t.tween_property(combo_label, "rotation", 0.0, 0.35).set_delay(0.20)
+	t.tween_property(combo_label, "modulate", Color(1, 1, 1, 0), 0.26).set_delay(0.80)
+	_spawn_ring(Vector2(4, 4) * cell_size, cols[i], cell_size * 2.6, 0.55)
+	if n >= 3:
+		_sugar_rush(cols[i])
+		_haptic(30)
+
+func _sugar_rush(color: Color) -> void:
+	if rush_rect != null:
+		rush_rect.modulate = Color(color.r, color.g, color.b, 0.55)
+		var t := create_tween()
+		t.tween_property(rush_rect, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Punch the whole board outward a touch so big clears land physically.
+	var w := create_tween()
+	w.tween_property(world, "scale", Vector2(1.025, 1.025), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	w.tween_property(world, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _toast(msg: String) -> void:
 	toast_label.text = msg
@@ -921,8 +1106,10 @@ func _toast(msg: String) -> void:
 
 func _highlight_cell(cell: Vector2i, on: bool) -> void:
 	var v = views[cell.y][cell.x]
-	if v != null:
-		v.scale = Vector2(1.15, 1.15) if on else Vector2.ONE
+	if v != null and is_instance_valid(v):
+		v.set_selected(on)
+		var t := create_tween()
+		t.tween_property(v, "scale", Vector2(1.10, 1.10) if on else Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _clear_selection() -> void:
 	if selected.x >= 0:
@@ -999,7 +1186,12 @@ func _finish(won: bool) -> void:
 		"coins": coins,
 		"endless": endless
 	})
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.35).timeout
+	if won:
+		_celebration()
+		await get_tree().create_timer(0.95).timeout
+	else:
+		await get_tree().create_timer(0.35).timeout
 	Router.goto("result")
 
 func _on_finish_endless() -> void:
@@ -1034,6 +1226,11 @@ func _reset_score() -> void:
 	score = 0
 	chain = 0
 	busy = false
+	shown_score = 0
+	if _score_tween != null and _score_tween.is_valid():
+		_score_tween.kill()
+	if score_label != null:
+		score_label.text = "0"
 
 func _on_quit() -> void:
 	AudioManager.play_sfx("click")
@@ -1055,22 +1252,110 @@ func _make_dot_texture() -> ImageTexture:
 				img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d / c, 0.0, 1.0)))
 	return ImageTexture.create_from_image(img)
 
+func _haptic(ms: int) -> void:
+	# Short haptic pulse on real devices; harmless no-op on desktop.
+	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+		Input.vibrate_handheld(ms)
+
+func _spawn_ring(pos: Vector2, color: Color, max_radius: float, dur: float) -> void:
+	var ring := FxRing.new()
+	ring.position = pos
+	ring.radius = cell_size * 0.16
+	ring.width = 5.0
+	ring.color = Color(color.r, color.g, color.b, 0.85)
+	ring.z_index = 3
+	fx_layer.add_child(ring)
+	var t := create_tween()
+	t.set_parallel(true)
+	t.tween_property(ring, "radius", max_radius, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(ring, "width", 0.6, dur)
+	t.tween_property(ring, "modulate:a", 0.0, dur)
+	t.finished.connect(ring.queue_free)
+
+func _float_text(pos: Vector2, text: String, color: Color, font_size: int = 32) -> void:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.32, 0.18, 0.05, 0.95))
+	lbl.add_theme_constant_override("outline_size", 8)
+	lbl.size = Vector2(200, 56)
+	lbl.position = pos - Vector2(100, 52)
+	lbl.z_index = 25
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(lbl)
+	lbl.pivot_offset = Vector2(100, 28)
+	lbl.scale = Vector2(0.4, 0.4)
+	var t := create_tween()
+	t.set_parallel(true)
+	t.tween_property(lbl, "position:y", lbl.position.y - 48.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(lbl, "scale", Vector2(1.1, 1.1), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(lbl, "modulate:a", 0.0, 0.3).set_delay(0.42)
+	t.finished.connect(lbl.queue_free)
+
+func _screen_flash(color: Color, alpha: float) -> void:
+	if flash_rect == null:
+		return
+	flash_rect.color = Color(color.r, color.g, color.b, alpha)
+	var t := create_tween()
+	t.tween_property(flash_rect, "color:a", 0.0, 0.32)
+
+func _special_spawn_fx(v: CandyView) -> void:
+	_spawn_ring(v.position, Palette.GOLD, cell_size * 0.95, 0.35)
+	v.glow = 1.0
+	var t := create_tween()
+	t.tween_property(v, "glow", 0.0, 0.5)
+	var ts := create_tween()
+	ts.tween_property(v, "scale", Vector2(1.25, 1.25), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ts.tween_property(v, "scale", Vector2.ONE, 0.18)
+
+func _celebration() -> void:
+	_haptic(120)
+	_screen_flash(Palette.GOLD, 0.28)
+	_spawn_ring(Vector2(4, 4) * cell_size, Palette.GOLD, cell_size * 4.0, 0.7)
+	for i in 10:
+		var pos := Vector2(randf_range(40.0, cell_size * 8.0 - 40.0), randf_range(60.0, cell_size * 8.0 - 120.0))
+		_spawn_burst(pos, Palette.candy(i % 6), 18)
+
+func _animate_score() -> void:
+	if _score_tween != null and _score_tween.is_valid():
+		_score_tween.kill()
+	var from := float(shown_score)
+	var to := float(score)
+	shown_score = score
+	_score_tween = create_tween()
+	_score_tween.tween_method(func(v: float) -> void:
+		if score_label != null:
+			score_label.text = str(int(round(v)))
+	, from, to, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if score_label != null:
+		score_label.pivot_offset = Vector2(0, score_label.size.y * 0.5)
+		var ts := create_tween()
+		ts.tween_property(score_label, "scale", Vector2(1.16, 1.16), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ts.tween_property(score_label, "scale", Vector2.ONE, 0.16)
+
 func _spawn_burst(pos: Vector2, color: Color, amount: int = 12) -> void:
 	var p := CPUParticles2D.new()
 	p.position = pos
 	p.texture = dot_texture
 	p.amount = clampi(amount, 4, 24)
-	p.lifetime = 0.55
+	p.lifetime = 0.6
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.direction = Vector2(0, -1)
 	p.spread = 180.0
-	p.gravity = Vector2(0, 900)
-	p.initial_velocity_min = 90.0
-	p.initial_velocity_max = 260.0
-	p.scale_amount_min = 1.5
-	p.scale_amount_max = 3.6
-	p.color = color
+	p.gravity = Vector2(0, 1000)
+	p.initial_velocity_min = 110.0
+	p.initial_velocity_max = 320.0
+	p.scale_amount_min = 1.2
+	p.scale_amount_max = 3.4
+	p.color = Color.WHITE
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 1))
+	ramp.set_color(1, Color(color.r, color.g, color.b, 0.0))
+	p.color_ramp = ramp
+	p.z_index = 4
 	p.emitting = true
 	fx_layer.add_child(p)
-	get_tree().create_timer(0.9).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+	p.finished.connect(p.queue_free)

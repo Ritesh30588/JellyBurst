@@ -41,6 +41,10 @@ func goto(screen: String, p: Dictionary = {}) -> void:
 	scr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(scr)
 	current = scr
+	# Soft fade-in so screens never hard-cut.
+	scr.modulate.a = 0.0
+	var tw := scr.create_tween()
+	tw.tween_property(scr, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func back() -> void:
 	if current != null and current.has_method("on_back"):

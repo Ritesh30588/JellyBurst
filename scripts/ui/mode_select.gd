@@ -1,44 +1,72 @@
 extends Control
-## Game mode selection.
+## Game mode selection — bright candy theme.
 
 func _ready() -> void:
-	add_child(UIKit.gradient_bg(Palette.BG_TOP, Palette.BG_BOTTOM))
-	var top := UIKit.hbox(10)
-	top.position = Vector2(20, 24)
-	top.size = Vector2(680, 66)
-	add_child(top)
-	top.add_child(UIKit.small_button("< BACK", 24, Palette.PANEL_LIGHT, _back))
-	var t := UIKit.label("CHOOSE MODE", 30, Palette.GOLD)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(t)
-	top.add_child(UIKit.coin_label(int(SaveManager.data.get("coins", 0))))
-
+	add_child(UIKit.bright_bg(2))
+	UIKit.bokeh(self, 12, Color("c9b8ff"))
+	_build_top()
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 50)
-	margin.add_theme_constant_override("margin_right", 50)
-	margin.add_theme_constant_override("margin_top", 130)
+	margin.add_theme_constant_override("margin_left", 46)
+	margin.add_theme_constant_override("margin_right", 46)
+	margin.add_theme_constant_override("margin_top", 116)
 	margin.add_theme_constant_override("margin_bottom", 40)
 	add_child(margin)
-	var v := UIKit.vbox(18)
+	var v := UIKit.vbox(16)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(v)
-	v.add_child(_mode_button("CLASSIC ADVENTURE", "100 handcrafted levels, moves based", 0, "classic"))
-	v.add_child(_mode_button("TIME CHALLENGE", "Beat the clock to finish objectives", 1, "time"))
-	v.add_child(_mode_button("ENDLESS CHALLENGE", "Score as high as you can, no move limit", 2, "endless"))
-	v.add_child(_mode_button("DAILY CHALLENGE", "A fresh special puzzle every day", 3, "daily"))
+	v.add_child(_mode_card("CLASSIC ADVENTURE", "100 handcrafted levels, moves based", 0, "classic", Color("ff5f9e")))
+	v.add_child(_mode_card("TIME CHALLENGE", "Beat the clock to finish objectives", 1, "time", Color("ff9d3d")))
+	v.add_child(_mode_card("ENDLESS CHALLENGE", "Score as high as you can, no move limit", 2, "endless", Color("4d9bff")))
+	v.add_child(_mode_card("DAILY CHALLENGE", "A fresh special puzzle every day", 3, "daily", Color("3ec46d")))
 
-func _mode_button(title: String, sub: String, region: int, mode: String) -> Control:
-	var p := UIKit.panel(Palette.PANEL)
-	var col: Color = Palette.region_colors(region)[0]
-	p.add_theme_stylebox_override("panel", UIKit.style_box(Palette.PANEL, 24, col, 2))
-	var v := UIKit.vbox(4)
-	p.add_child(v)
-	v.add_child(UIKit.label(title, 28, Palette.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	v.add_child(UIKit.label(sub, 19, Palette.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
-	var b := UIKit.button("SELECT", 22, col, _on_mode.bind(mode))
-	b.custom_minimum_size = Vector2(0, 46)
-	v.add_child(b)
+func _build_top() -> void:
+	var bar := UIKit.hbox(10)
+	bar.position = Vector2(20, 30)
+	bar.size = Vector2(680, 60)
+	add_child(bar)
+	bar.add_child(UIKit.bright_button("< BACK", 20, Color(1, 1, 1, 0.95), Palette.INK, _back))
+	var t := UIKit.ink_label("CHOOSE MODE", 30, Palette.INK)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(t)
+	bar.add_child(UIKit.pill("● %d" % int(SaveManager.data.get("coins", 0)), 20, Color(1, 1, 1, 0.92), Color("b07d12")))
+
+func _mode_card(title: String, sub: String, region: int, mode: String, col: Color) -> Control:
+	var p := UIKit.card_panel(Color(1, 1, 1, 0.96), 26, col)
+	p.custom_minimum_size = Vector2(0, 128)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_right", 18)
+	m.add_theme_constant_override("margin_top", 14)
+	m.add_theme_constant_override("margin_bottom", 14)
+	p.add_child(m)
+	var h := UIKit.hbox(14)
+	m.add_child(h)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(UIKit.ink_label(title, 26, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UIKit.ink_label(sub, 17, Palette.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT))
+	h.add_child(v)
+	# Mini fruit badge so each mode has a face.
+	var badge := Panel.new()
+	badge.custom_minimum_size = Vector2(56, 56)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(col.r, col.g, col.b, 0.16)
+	sb.set_corner_radius_all(28)
+	badge.add_theme_stylebox_override("panel", sb)
+	h.add_child(badge)
+	var fruit := CandyView.new()
+	fruit.radius = 18.0
+	fruit.position = Vector2(28, 28)
+	fruit.set_data(region % 6, 0, 0)
+	badge.add_child(fruit)
+	var b := UIKit.bright_button("PLAY", 21, col, Color.WHITE, _on_mode.bind(mode))
+	b.custom_minimum_size = Vector2(110, 58)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(b)
 	return p
 
 func _on_mode(mode: String) -> void:
@@ -72,9 +100,11 @@ func _back() -> void:
 
 class Toast:
 	static func show(parent: Node, msg: String) -> void:
-		var l := UIKit.label(msg, 24, Palette.DANGER)
-		l.position = Vector2(0, 1100)
-		l.size = Vector2(720, 50)
-		parent.add_child(l)
+		var chip := UIKit.bright_panel(Color("fff0f2"), 20, Palette.DANGER)
+		var l := UIKit.ink_label(msg, 22, Palette.DANGER)
+		chip.add_child(l)
+		chip.position = Vector2(60, 1090)
+		chip.size = Vector2(600, 58)
+		parent.add_child(chip)
 		var t := parent.create_tween()
-		t.tween_property(l, "modulate", Color(1, 1, 1, 0), 1.6).set_delay(0.8)
+		t.tween_property(chip, "modulate", Color(1, 1, 1, 0), 1.2).set_delay(1.0)

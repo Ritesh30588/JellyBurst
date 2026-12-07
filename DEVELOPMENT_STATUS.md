@@ -1,6 +1,6 @@
 # JellyBurst — Development Status
 
-_As of 2026-12-06._
+_As of 2026-12-07._
 
 ## Project
 - Name: **JellyBurst: Match Adventure**
@@ -28,7 +28,7 @@ _As of 2026-12-06._
 | Save system | ✅ Done | `user://save.json`, merge-on-load |
 | Economy | ✅ Done | Coins, lives regen, stars, daily streak |
 | Audio | ✅ Done | 12 original synthesised SFX + looping music |
-| VFX | ✅ Done | Particles, screen shake, tweened cascades |
+| VFX | ✅ Done | Particles, shockwave rings, floating score, combo glow, screen shake, haptics |
 | Ads | ⚠️ Prepared only | No plugin; fallback grants reward instantly |
 | Android export config | ✅ Configured | `export_presets.cfg`, ARM64 + ARMv7 |
 | CI APK build | ✅ Verified | GitHub Actions run **success**; artifact downloaded |
@@ -55,12 +55,26 @@ _As of 2026-12-06._
 - Booster buttons are 5 + 4 centred cards with vector icons and live counts.
 - Screenshot harness: `tools/ScreenshotGame.tscn` (`--screen=`, `--level=`).
 
+## Game-feel + full theme pass (2026-12-07)
+- Swap animation is now a **bouncing arc** with squash/stretch and rotation.
+- Candy clears pop with a scale punch, white flash, rotation jitter, colour-ramped
+  particles and budgeted shockwave rings; falling candies land with a bounce.
+- Added floating `+score`, animated score roll-up, screen shake, combo banner with
+  a full-screen additive "sugar rush" glow and a board punch.
+- Added an idle diagonal light sweep over the board and confetti on the win screen.
+- Mobile haptics for swaps, pops, specials, boosters and wins.
+- Performance: idle candies no longer redraw every frame (only selected/special
+  ones animate), so vector art stays cheap on phones.
+- **All screens** converted to the bright candy theme: splash, main menu, mode
+  select, world map, result, shop, settings, daily reward, achievements.
+- Router now fades each screen in instead of hard-cutting.
+- New capture tool: `tools/ActionShot.tscn` (six effect frames per run).
+
 ## Known limitations (not hidden)
 1. The APK is **debug-signed** (not Play Store ready) and ~56 MB.
 2. AdMob is not integrated; the "Remove Ads" purchase is cosmetic.
-3. Art and audio are generated at runtime / synthesised; the gameplay screen has
-   a bright fruit-candy theme while menu screens still use the original dark
-   theme (next visual pass).
+3. Art and audio are generated at runtime / synthesised. All screens now share
+   the bright candy theme, but the art is vector/procedural rather than painted.
 4. Daily Challenge reuses campaign levels by date, not bespoke daily puzzles.
 5. No leaderboard/cloud save; progress is device-local.
 6. Mascot is static art; animated character reactions are not implemented.
@@ -68,7 +82,7 @@ _As of 2026-12-06._
 
 ## Next steps
 1. Install `build\JellyBurst-debug.apk` on a device and play-test.
-2. Bring the bright theme to the menu/map/shop screens for one consistent look.
-3. Deepen daily challenge generation.
-4. Integrate AdMob with test IDs and a consent flow.
-5. Replace code-drawn art with a sprite pass if desired.
+2. Deepen daily challenge generation.
+3. Integrate AdMob with test IDs and a consent flow.
+4. Replace code-drawn art with a sprite pass if desired.
+5. Add animated mascot reactions and a level-intro fly-in.

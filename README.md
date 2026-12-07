@@ -28,6 +28,11 @@ no Candy Crush assets, characters, sounds or level layouts are used.
 - Save system (`user://save.json`) for progress, economy and settings.
 - Original synthesised SFX + looping music, independent sound/music toggles.
 - Code-drawn fruit-shaped jelly candies, glossy HUD cards, particles, screen shake and animated UI.
+- Game-feel pass: bouncing arc swaps, candy pops with colour-ramped particles and
+  shockwave rings, floating score, combo banners, sugar-rush glow, board light
+  sweep, score roll-up and haptic feedback on supported phones.
+- Consistent bright candy theme on every screen (splash, menu, modes, map, game,
+  result, shop, settings, daily, achievements).
 - Android export preset (ARM64 + ARMv7) and a GitHub Actions debug-APK workflow.
 
 ## Project structure
@@ -71,6 +76,14 @@ To review a screen visually at 720×1280 (writes `build\<screen>_shot.png`):
 
 ```
 Godot_v4.7.2-stable_win64_console.exe --path C:\Users\ASUS\JellyBurst res://tools/ScreenshotGame.tscn -- --screen=game --level=21
+Godot_v4.7.2-stable_win64_console.exe --path C:\Users\ASUS\JellyBurst res://tools/ScreenshotGame.tscn -- --screen=result --level=12
+```
+
+To review the moment-to-moment effects (swap, pop, particles, combo banner),
+`tools/ActionShot.tscn` plays one real swap and writes six frames:
+
+```
+Godot_v4.7.2-stable_win64_console.exe --path C:\Users\ASUS\JellyBurst res://tools/ActionShot.tscn -- --level=21
 ```
 
 ## Android APK

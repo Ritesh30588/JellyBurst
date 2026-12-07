@@ -37,7 +37,7 @@ missing resource fails the run. All 9 screens pass.
 Boots the real gameplay screen, queries the live board for valid moves and
 executes **8 actual swaps** through the same input path as the player, waiting
 for every cascade animation. It asserts the board stays fully populated and the
-score increases. Observed run: score 0 → 1150, moves 27 → 19, 0 errors.
+score increases. Observed run: score 0 → 1700, moves 27 → 19, 0 errors.
 
 ## Touch input test (`tests/input_smoke.gd`)
 Pushes real `InputEventScreenTouch` / `InputEventScreenDrag` events through the
@@ -56,6 +56,25 @@ Renders any UI screen at 720×1280 to `build/<screen>_shot.png` for review:
 The gameplay screen was rebuilt around this capture: bright pastel backgrounds,
 white rounded HUD/booster cards, fruit-shaped jelly candies (strawberry, orange,
 lemon, apple, blueberry, grape) and readable blocker overlays.
+
+## Game-feel / effects capture (`tools/ActionShot.tscn`)
+Plays one real swap and records six frames (`build/action_0..4.png`,
+`build/combo_banner.png`) so swap arcs, candy pops, particles, shockwave rings,
+floating score and the combo banner can be inspected. Verified on level 21:
+
+```powershell
+& $godot --path C:\Users\ASUS\JellyBurst res://tools/ActionShot.tscn -- --level=21
+```
+
+Effects implemented and reviewed in these frames:
+- Bouncing arc swap with squash/stretch and slight rotation.
+- Per-candy pop: scale punch, bright flash, rotation jitter, colour-ramped
+  particles and an expanding ring (budgeted so big clears stay smooth).
+- Floating `+score`, animated score roll-up, screen shake.
+- Combo banner (`NICE!` → `SUGAR RUSH` → `LEGENDARY!`) with a full-screen
+  additive sugar-rush glow and board punch.
+- Idle diagonal light sweep over the board; celebration bursts on win.
+- Haptic pulses on mobile for swaps, pops, specials and wins (no-op on desktop).
 
 ## Manual verification performed
 - Splash → menu → mode select → world map → level → gameplay boots.

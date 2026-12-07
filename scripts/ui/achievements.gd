@@ -1,5 +1,5 @@
 extends Control
-## Achievements overview.
+## Achievements overview — bright candy theme.
 
 const LIST := [
 	{"id": "first_blast", "title": "First Blast", "desc": "Complete your first level"},
@@ -12,18 +12,12 @@ const LIST := [
 ]
 
 func _ready() -> void:
-	add_child(UIKit.gradient_bg(Palette.BG_TOP, Palette.BG_BOTTOM))
-	var bar := UIKit.hbox(10)
-	bar.position = Vector2(16, 22)
-	bar.size = Vector2(688, 72)
-	add_child(bar)
-	bar.add_child(UIKit.small_button("< BACK", 22, Palette.PANEL_LIGHT, _back))
-	var title := UIKit.label("ACHIEVEMENTS", 28, Palette.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(title)
+	add_child(UIKit.bright_bg(2))
+	UIKit.bokeh(self, 12, Color("c9b8ff"))
+	_build_top()
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(16, 110)
-	scroll.size = Vector2(688, 1140)
+	scroll.position = Vector2(16, 104)
+	scroll.size = Vector2(688, 1146)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var v := UIKit.vbox(12)
@@ -31,6 +25,17 @@ func _ready() -> void:
 	scroll.add_child(v)
 	for a in LIST:
 		v.add_child(_row(a))
+
+func _build_top() -> void:
+	var bar := UIKit.hbox(10)
+	bar.position = Vector2(16, 26)
+	bar.size = Vector2(688, 60)
+	add_child(bar)
+	bar.add_child(UIKit.bright_button("< BACK", 19, Color(1, 1, 1, 0.95), Palette.INK, _back))
+	var title := UIKit.ink_label("ACHIEVEMENTS", 27, Palette.INK)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(title)
+	bar.add_child(UIKit.pill("★ %d" % SaveManager.total_stars(), 19, Color(1, 1, 1, 0.92), Color("b07d12")))
 
 func _unlocked(id: String) -> bool:
 	var unlocked_level: int = int(SaveManager.data.get("unlocked_level", 1))
@@ -53,17 +58,24 @@ func _unlocked(id: String) -> bool:
 
 func _row(a: Dictionary) -> Control:
 	var got := _unlocked(a["id"])
-	var p := UIKit.panel(Palette.PANEL)
-	p.add_theme_stylebox_override("panel", UIKit.style_box(Palette.PANEL, 22, Palette.GREEN if got else Palette.PANEL_LIGHT, 2))
+	var tint: Color = Color("3ec46d") if got else Color("c8d2e2")
+	var p := UIKit.card_panel(Color(1, 1, 1, 0.96), 22, tint)
+	p.custom_minimum_size = Vector2(0, 100)
 	var h := UIKit.hbox(14)
-	p.add_child(h)
-	h.add_child(UIKit.label("*" if got else "o", 40, Palette.GOLD if got else Palette.MUTED))
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 20
+	h.offset_right = -20
+	h.add_child(UIKit.ink_label("★" if got else "☆", 40, Color("ffb02e") if got else Color("c3ccdb")))
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.label(a["title"], 26, Palette.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	v.add_child(UIKit.label(a["desc"], 18, Palette.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(UIKit.ink_label(a["title"], 24, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UIKit.ink_label(a["desc"], 16, Palette.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT))
 	h.add_child(v)
-	h.add_child(UIKit.label("DONE" if got else "LOCKED", 20, Palette.GREEN if got else Palette.MUTED))
+	var tag := UIKit.pill("DONE" if got else "LOCKED", 16, Color("e6fbee") if got else Color("eef2f8"), Color("2f9c58") if got else Color("94a1b5"))
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tag)
+	p.add_child(h)
 	return p
 
 func _back() -> void:

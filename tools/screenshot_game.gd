@@ -18,6 +18,11 @@ func _ready() -> void:
 			game_mode = a.get_slice("=", 1)
 	if screen_name == "game":
 		GameState.start_level(lvl, game_mode)
+	elif screen_name == "result":
+		GameState.last_result = {
+			"won": true, "level_id": lvl, "mode": game_mode,
+			"score": 6840, "stars": 3, "coins": 75, "endless": false
+		}
 	var path := "res://scripts/ui/%s.gd" % screen_name
 	var screen: Control = load(path).new()
 	add_child(screen)
@@ -25,7 +30,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for i in 12:
 		await get_tree().process_frame
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(1.6 if screen_name == "result" else 0.4).timeout
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))
 	var out := "res://build/%s_shot.png" % screen_name
