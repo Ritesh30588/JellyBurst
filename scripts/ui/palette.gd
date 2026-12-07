@@ -27,6 +27,22 @@ const TEXT := Color("fff4fb")
 const MUTED := Color("b9a7c9")
 const DANGER := Color("ff5a6e")
 
+# Bright board theme (gameplay screen)
+const INK := Color("2c2350")
+const INK_SOFT := Color("655789")
+const CARD := Color(1, 1, 1, 0.94)
+const CARD_SOFT := Color(1, 1, 1, 0.72)
+const BOARD_LIGHT := Color("f2f9ff")
+const BOARD_DARK := Color("dcecff")
+
+const BRIGHT_REGION_BG: Array = [
+	[Color("9fe8b6"), Color("e9fff1")], # Candy Forest
+	[Color("ffcf9e"), Color("fff2e2")], # Chocolate Mountains
+	[Color("c9b8ff"), Color("eef3ff")], # Rainbow Valley
+	[Color("bfe9ff"), Color("f4fcff")], # Frozen Candy Kingdom
+	[Color("ffc2e8"), Color("fff0f8")]  # Magical Dessert Castle
+]
+
 const REGION_BG: Array = [
 	[Color("2f7d4f"), Color("173a2a")], # Candy Forest
 	[Color("5a3520"), Color("24120c")], # Chocolate Mountains
@@ -47,3 +63,6 @@ static func candy_dark(i: int) -> Color:
 
 static func region_colors(region: int) -> Array:
 	return REGION_BG[clampi(region, 0, REGION_BG.size() - 1)]
+
+static func bright_region_colors(region: int) -> Array:
+	return BRIGHT_REGION_BG[clampi(region, 0, BRIGHT_REGION_BG.size() - 1)]

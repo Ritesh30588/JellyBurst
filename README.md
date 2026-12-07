@@ -27,7 +27,7 @@ no Candy Crush assets, characters, sounds or level layouts are used.
 - Lives (time regeneration), coins, stars, shop, daily rewards, achievements.
 - Save system (`user://save.json`) for progress, economy and settings.
 - Original synthesised SFX + looping music, independent sound/music toggles.
-- Code-drawn candies, particles, screen shake and animated UI.
+- Code-drawn fruit-shaped jelly candies, glossy HUD cards, particles, screen shake and animated UI.
 - Android export preset (ARM64 + ARMv7) and a GitHub Actions debug-APK workflow.
 
 ## Project structure
@@ -61,10 +61,17 @@ or open the project in the Godot 4.7.2 editor and press F5.
 Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/Test.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/UiSmoke.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/PlaySmoke.tscn
+Godot_v4.7.2-stable_win64_console.exe --headless --path C:\Users\ASUS\JellyBurst res://tests/InputSmoke.tscn
 ```
 
 Expected: `TESTS_DONE failures=0`, `UI_SMOKE_DONE failures=0`,
-`PLAY_SMOKE_DONE ... errors=0`.
+`PLAY_SMOKE_DONE ... errors=0`, `INPUT_SMOKE_DONE ... errors=0`.
+
+To review a screen visually at 720×1280 (writes `build\<screen>_shot.png`):
+
+```
+Godot_v4.7.2-stable_win64_console.exe --path C:\Users\ASUS\JellyBurst res://tools/ScreenshotGame.tscn -- --screen=game --level=21
+```
 
 ## Android APK
 

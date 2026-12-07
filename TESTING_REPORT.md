@@ -1,6 +1,6 @@
 # JellyBurst — Testing Report
 
-_Last run: 2026-12-06, Godot 4.7.2.stable, Windows 10/11, headless._
+_Last run: 2026-12-07, Godot 4.7.2.stable, Windows 10/11._
 
 ## Summary
 | Suite | Command | Result |
@@ -8,6 +8,7 @@ _Last run: 2026-12-06, Godot 4.7.2.stable, Windows 10/11, headless._
 | Core logic | `godot --headless --path . res://tests/Test.tscn` | **PASS — 0 failures / 48 checks** |
 | UI smoke | `godot --headless --path . res://tests/UiSmoke.tscn` | **PASS — 0 failures / 9 screens** |
 | Gameplay autoplay | `godot --headless --path . res://tests/PlaySmoke.tscn` | **PASS — 8 real turns, 0 errors** |
+| Touch input | `godot --headless --path . res://tests/InputSmoke.tscn` | **PASS — 2 touch swaps, 0 errors** |
 | Boot | `godot --headless --path . --quit-after 300 res://scenes/Main.tscn` | **PASS — no errors** |
 | Import | `godot --headless --path . --import` | **PASS — exit 0** |
 
@@ -36,7 +37,25 @@ missing resource fails the run. All 9 screens pass.
 Boots the real gameplay screen, queries the live board for valid moves and
 executes **8 actual swaps** through the same input path as the player, waiting
 for every cascade animation. It asserts the board stays fully populated and the
-score increases. Observed run: score 0 → 1260, moves 27 → 19, 0 errors.
+score increases. Observed run: score 0 → 1150, moves 27 → 19, 0 errors.
+
+## Touch input test (`tests/input_smoke.gd`)
+Pushes real `InputEventScreenTouch` / `InputEventScreenDrag` events through the
+viewport (the same path a phone uses) and verifies a one-tap swap plus a
+two-tap swap both move candies and consume a move. Guards against the earlier
+bug where taps never reached the board. Result: `INPUT_SMOKE_DONE tests=2 errors=0`.
+
+## Visual capture (`tools/ScreenshotGame.tscn`)
+Renders any UI screen at 720×1280 to `build/<screen>_shot.png` for review:
+
+```powershell
+& $godot --path C:\Users\ASUS\JellyBurst res://tools/ScreenshotGame.tscn -- --screen=game --level=21
+& $godot --path C:\Users\ASUS\JellyBurst res://tools/ScreenshotGame.tscn -- --screen=main_menu
+```
+
+The gameplay screen was rebuilt around this capture: bright pastel backgrounds,
+white rounded HUD/booster cards, fruit-shaped jelly candies (strawberry, orange,
+lemon, apple, blueberry, grape) and readable blocker overlays.
 
 ## Manual verification performed
 - Splash → menu → mode select → world map → level → gameplay boots.
@@ -66,7 +85,9 @@ Not yet verified: installation and gameplay on a physical Android device
   the CI workflow is the delivery path (see `ANDROID_BUILD_GUIDE.md`).
 - **Ads are a stub** — no AdMob plugin, reward is granted immediately (by design).
 - **Audio is synthesised** — original but simple; not studio-quality.
-- **All art is code-drawn** — cohesive but flat; no sprite sheets.
+- **All art is code-drawn** — the gameplay screen uses glossy fruit-shaped jelly
+  candies, but the menu screens still use the original dark theme; no sprite
+  sheets or external art.
 - **Automated tests cover logic and screen construction**, not pixel-level
   visual regression or full touch-gesture playback.
 
@@ -76,4 +97,6 @@ $godot = "C:\Users\ASUS\Downloads\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_
 & $godot --headless --path C:\Users\ASUS\JellyBurst --import
 & $godot --headless --path C:\Users\ASUS\JellyBurst res://tests/Test.tscn
 & $godot --headless --path C:\Users\ASUS\JellyBurst res://tests/UiSmoke.tscn
+& $godot --headless --path C:\Users\ASUS\JellyBurst res://tests/PlaySmoke.tscn
+& $godot --headless --path C:\Users\ASUS\JellyBurst res://tests/InputSmoke.tscn
 ```

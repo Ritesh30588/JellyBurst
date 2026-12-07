@@ -38,6 +38,7 @@ var hand_first := Vector2i(-1, -1)
 var shake_amount := 0.0
 var time_left := 0.0
 var endless := false
+var _last_touch_ms := -10000
 
 var score_label: Label
 var moves_label: Label
@@ -50,6 +51,8 @@ var obj_row: HBoxContainer
 var booster_buttons: Dictionary = {}
 var pause_overlay: Control
 var end_button: Button
+var score_bar: ProgressBar
+var target_label: Label
 
 func _ready() -> void:
 	level_id = GameState.current_level_id
@@ -59,9 +62,9 @@ func _ready() -> void:
 		level = LevelDB.get_level(1)
 		level_id = 1
 	endless = mode == "endless"
-	cell_size = 78.0
+	cell_size = 82.0
 	var board_size := cell_size * 8.0
-	board_origin = Vector2((720.0 - board_size) * 0.5, 296.0)
+	board_origin = Vector2((720.0 - board_size) * 0.5, 264.0)
 	dot_texture = _make_dot_texture()
 	_build_background()
 	_build_hud()
@@ -75,66 +78,162 @@ func _ready() -> void:
 
 func _build_background() -> void:
 	var region: int = int(level.get("region", 0))
-	var cols := Palette.region_colors(region)
+	var cols := Palette.bright_region_colors(region)
 	var bg := UIKit.gradient_bg(cols[0], cols[1])
 	add_child(bg)
-	var vignette := ColorRect.new()
-	vignette.color = Color(0, 0, 0, 0.12)
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vignette)
+	# Soft floating bokeh for depth behind the cards.
+	for i in 7:
+		var dot := Panel.new()
+		var s := 90.0 + float((i * 53) % 3) * 80.0
+		dot.size = Vector2(s, s)
+		dot.position = Vector2(float((i * 173) % 680) - s * 0.5, float((i * 271) % 1150))
+		var sb := _bar_style(Color(1, 1, 1, 0.16), int(s * 0.5))
+		dot.add_theme_stylebox_override("panel", sb)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(dot)
+
+func _label(text: String, size: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+	var l := UIKit.label(text, size, color, align)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	return l
+
+func _pill(text: String, size: int, bg: Color, fg: Color) -> Label:
+	var l := _label(text, size, fg, HORIZONTAL_ALIGNMENT_LEFT)
+	var sb := _bar_style(bg, 10)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	l.add_theme_stylebox_override("normal", sb)
+	return l
 
 # ---------------------------------------------------------------------------
 func _build_hud() -> void:
 	var hud := Panel.new()
 	hud.position = Vector2(MARGIN, 10)
-	hud.size = Vector2(720 - MARGIN * 2, 268)
-	hud.add_theme_stylebox_override("panel", UIKit.style_box(Palette.PANEL, 26, Color(1, 1, 1, 0.07), 2))
+	hud.size = Vector2(720 - MARGIN * 2, 238)
+	var card := UIKit.style_box(Palette.CARD, 26, Color(1, 1, 1, 0.9), 3)
+	card.shadow_color = Color(0.16, 0.10, 0.30, 0.30)
+	card.shadow_size = 14
+	card.shadow_offset = Vector2(0, 6)
+	hud.add_theme_stylebox_override("panel", card)
 	add_child(hud)
-	var v := UIKit.vbox(4)
+	var v := UIKit.vbox(6)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 18
-	v.offset_right = -18
+	v.offset_left = 16
+	v.offset_right = -16
 	v.offset_top = 10
 	v.offset_bottom = -10
 	hud.add_child(v)
-	# Row 1
+	# Row 1 - pause, level, coins
 	var r1 := UIKit.hbox(10)
-	var pause_btn := UIKit.small_button("II", 24, Palette.PANEL_LIGHT, _on_pause)
-	pause_btn.custom_minimum_size = Vector2(60, 46)
+	var pause_btn := Button.new()
+	pause_btn.text = "II"
+	pause_btn.custom_minimum_size = Vector2(54, 42)
+	pause_btn.add_theme_font_size_override("font_size", 20)
+	pause_btn.add_theme_color_override("font_color", Palette.INK)
+	pause_btn.add_theme_color_override("font_hover_color", Palette.INK)
+	pause_btn.add_theme_color_override("font_pressed_color", Palette.INK)
+	pause_btn.add_theme_stylebox_override("normal", UIKit.style_box(Color("e9f1ff"), 14, Color("d3e3fb"), 2))
+	pause_btn.add_theme_stylebox_override("hover", UIKit.style_box(Color("dcebff"), 14, Palette.GOLD, 2))
+	pause_btn.add_theme_stylebox_override("pressed", UIKit.style_box(Color("cadffb"), 14, Color("b8cff0"), 2))
+	pause_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	pause_btn.pressed.connect(_on_pause)
 	r1.add_child(pause_btn)
-	level_label = UIKit.label("Level 1", 26, Palette.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	level_label = _label("LEVEL 1", 22, Palette.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT)
 	level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	level_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r1.add_child(level_label)
-	coins_label = UIKit.label("150", 24, Palette.GOLD)
+	coins_label = _label("● 150", 22, Color("b07d12"), HORIZONTAL_ALIGNMENT_RIGHT)
+	coins_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r1.add_child(coins_label)
 	v.add_child(r1)
-	# Score
-	score_label = UIKit.label("0", 52, Palette.TEXT)
-	v.add_child(score_label)
-	# Row 2
+	# Score row
+	var sr := UIKit.hbox(8)
+	score_label = _label("0", 44, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	score_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	score_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr.add_child(score_label)
+	target_label = _label("", 19, Palette.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT)
+	target_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr.add_child(target_label)
+	v.add_child(sr)
+	# Score progress towards the primary target
+	score_bar = ProgressBar.new()
+	score_bar.custom_minimum_size = Vector2(0, 14)
+	score_bar.max_value = 1.0
+	score_bar.value = 0.0
+	score_bar.show_percentage = false
+	score_bar.add_theme_stylebox_override("background", _bar_style(Color("e3ecf9"), 7))
+	score_bar.add_theme_stylebox_override("fill", _bar_style(Color("ffb02e"), 7))
+	v.add_child(score_bar)
+	# Row 2 - moves and time
 	var r2 := UIKit.hbox(10)
-	moves_label = UIKit.label("Moves 20", 26, Palette.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	moves_label = _pill("MOVES 20", 19, Color("eef4ff"), Palette.INK)
 	moves_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r2.add_child(moves_label)
-	time_label = UIKit.label("", 26, Palette.GOLD)
+	time_label = _pill("", 19, Color("fff4dd"), Color("a06e0c"))
+	time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	time_label.visible = false
 	r2.add_child(time_label)
 	v.add_child(r2)
 	# Objectives
 	obj_row = UIKit.hbox(8)
+	obj_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(obj_row)
 	# Combo popup
 	combo_label = UIKit.label("", 40, Palette.GOLD)
-	combo_label.position = Vector2(0, 360)
+	combo_label.add_theme_color_override("font_outline_color", Color(0.16, 0.09, 0.28, 0.95))
+	combo_label.add_theme_constant_override("outline_size", 10)
+	combo_label.position = Vector2(0, 380)
 	combo_label.size = Vector2(720, 60)
 	combo_label.modulate = Color(1, 1, 1, 0)
 	add_child(combo_label)
 	# Toast
-	toast_label = UIKit.label("", 24, Palette.TEXT)
-	toast_label.position = Vector2(0, 1180)
+	toast_label = UIKit.label("", 24, Palette.INK)
+	toast_label.position = Vector2(0, 1210)
 	toast_label.size = Vector2(720, 40)
 	toast_label.modulate = Color(1, 1, 1, 0)
 	add_child(toast_label)
+
+func _bar_style(c: Color, radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(radius)
+	return sb
+
+func _objective_chip(kind: String) -> Label:
+	var chip := PanelContainer.new()
+	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := _bar_style(Color("f2f6ff"), 11)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("dde7f7")
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	chip.add_theme_stylebox_override("panel", sb)
+	var h := UIKit.hbox(6)
+	var dot := Panel.new()
+	dot.custom_minimum_size = Vector2(13, 13)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var col := Color("f0a31c")
+	if kind == "jelly":
+		col = Color("ff5f9e")
+	elif kind == "blocker":
+		col = Color("d97a2b")
+	dot.add_theme_stylebox_override("panel", _bar_style(col, 7))
+	h.add_child(dot)
+	var lbl := _label("", 17, Palette.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(lbl)
+	chip.add_child(h)
+	obj_row.add_child(chip)
+	return lbl
 
 func _build_board() -> void:
 	world = Node2D.new()
@@ -149,46 +248,50 @@ func _build_board() -> void:
 
 func _build_boosters() -> void:
 	var bar := Panel.new()
-	bar.position = Vector2(MARGIN, 950)
-	bar.size = Vector2(720 - MARGIN * 2, 152)
-	bar.add_theme_stylebox_override("panel", UIKit.style_box(Palette.PANEL, 24, Color(1, 1, 1, 0.06), 2))
+	bar.position = Vector2(MARGIN, 934)
+	bar.size = Vector2(720 - MARGIN * 2, 268)
+	var card := UIKit.style_box(Palette.CARD, 26, Color(1, 1, 1, 0.9), 3)
+	card.shadow_color = Color(0.16, 0.10, 0.30, 0.30)
+	card.shadow_size = 14
+	card.shadow_offset = Vector2(0, 6)
+	bar.add_theme_stylebox_override("panel", card)
 	add_child(bar)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 12
-	scroll.offset_right = -12
-	scroll.offset_top = 10
-	scroll.offset_bottom = -10
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	bar.add_child(scroll)
-	var row := UIKit.hbox(8)
-	scroll.add_child(row)
+	var rows := UIKit.vbox(8)
+	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rows.offset_left = 12
+	rows.offset_right = -12
+	rows.offset_top = 10
+	rows.offset_bottom = -10
+	bar.add_child(rows)
 	var defs := [
-		{"id": "hammer", "label": "HAMMER"},
-		{"id": "hand", "label": "HAND"},
-		{"id": "shuffle", "label": "SHUFFLE"},
-		{"id": "blast", "label": "BLAST"},
-		{"id": "extra_moves", "label": "+5 MOVES"},
-		{"id": "color_cleaner", "label": "COLOR"},
-		{"id": "row", "label": "ROW"},
-		{"id": "col", "label": "COLUMN"},
-		{"id": "rainbow", "label": "RAINBOW"}
+		"hammer", "hand", "shuffle", "blast", "extra_moves",
+		"color_cleaner", "row", "col", "rainbow"
 	]
-	for d in defs:
-		var b := UIKit.button("", 17, Palette.PANEL_LIGHT)
-		b.custom_minimum_size = Vector2(96, 112)
-		b.clip_text = true
-		b.pressed.connect(_on_booster_pressed.bind(d["id"]))
-		row.add_child(b)
-		booster_buttons[d["id"]] = b
-		_update_booster_button(d["id"])
-	# End button (endless only)
+	var row1 := UIKit.hbox(8)
+	row1.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row2 := UIKit.hbox(8)
+	row2.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(row1)
+	rows.add_child(row2)
+	for i in defs.size():
+		var id: String = defs[i]
+		var b := BoosterButton.new()
+		b.kind = id
+		b.custom_minimum_size = Vector2(124, 116)
+		b.add_theme_stylebox_override("normal", UIKit.style_box(Color("f4f8ff"), 18, Color("dde7f7"), 2))
+		b.add_theme_stylebox_override("hover", UIKit.style_box(Color("e8f2ff"), 18, Palette.GOLD, 3))
+		b.add_theme_stylebox_override("pressed", UIKit.style_box(Color("d8e8ff"), 18, Color("b9cee8"), 2))
+		b.add_theme_stylebox_override("disabled", UIKit.style_box(Color("f0f1f5"), 18, Color("e4e6ee"), 2))
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		b.pressed.connect(_on_booster_pressed.bind(id))
+		(row1 if i < 5 else row2).add_child(b)
+		booster_buttons[id] = b
+		_update_booster_button(id)
+	# End button (endless only) sits beside the second booster row.
 	end_button = UIKit.button("FINISH", 18, Palette.GREEN, _on_finish_endless)
-	end_button.position = Vector2(560, 890)
-	end_button.size = Vector2(140, 46)
+	end_button.custom_minimum_size = Vector2(124, 116)
 	end_button.visible = false
-	add_child(end_button)
+	row2.add_child(end_button)
 
 func _build_pause_overlay() -> void:
 	pause_overlay = Control.new()
@@ -255,14 +358,14 @@ func _setup_level() -> void:
 	chain = 0
 	selected = Vector2i(-1, -1)
 	# Objective chips
-	for i in objectives.size():
-		var lbl := UIKit.label("", 19, Palette.TEXT)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		obj_row.add_child(lbl)
-		objective_labels.append(lbl)
-	level_label.text = "Level %d" % level_id
+	for child in obj_row.get_children():
+		child.queue_free()
+	objective_labels.clear()
+	for o in objectives:
+		objective_labels.append(_objective_chip(str(o["type"])))
+	level_label.text = "LEVEL %d" % level_id
 	if endless:
-		level_label.text = "Endless"
+		level_label.text = "ENDLESS"
 		end_button.visible = true
 
 func _apply_blockers() -> void:
@@ -330,11 +433,9 @@ func _rebuild_views() -> void:
 
 func _make_candy_view(c: BoardLogic.Cell, at: Vector2) -> CandyView:
 	var v := CandyView.new()
-	v.radius = cell_size * 0.36
+	v.radius = cell_size * 0.43
 	v.position = at
-	var blk := c.blocker == BoardLogic.Blocker.ICE or c.blocker == BoardLogic.Blocker.HONEY \
-			or c.blocker == BoardLogic.Blocker.BUBBLE or c.blocker == BoardLogic.Blocker.LOCKED
-	v.set_data(c.color, c.special, blk)
+	v.set_data(c.color, c.special, c.blocker)
 	candy_layer.add_child(v)
 	return v
 
@@ -363,24 +464,36 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 # Input
 # ---------------------------------------------------------------------------
-func _unhandled_input(event: InputEvent) -> void:
-	if game_over or paused or busy:
+func _input(event: InputEvent) -> void:
+	if game_over or paused or (pause_overlay != null and pause_overlay.visible):
+		press_cell = Vector2i(-1, -1)
+		return
+	if busy:
 		return
 	var pressed := false
 	var pos := Vector2.ZERO
 	if event is InputEventScreenTouch:
+		_last_touch_ms = Time.get_ticks_msec()
 		pressed = event.pressed
 		pos = event.position
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# Android also emits an emulated mouse event for every touch; ignore those.
+		if Time.get_ticks_msec() - _last_touch_ms < 500:
+			return
 		pressed = event.pressed
 		pos = event.position
 	else:
 		return
+	if not _board_rect().has_point(pos):
+		if pressed:
+			press_cell = Vector2i(-1, -1)
+		elif press_cell.x >= 0:
+			press_cell = Vector2i(-1, -1)
+		return
 	var cell := _pos_to_cell(pos)
 	if pressed:
 		press_cell = cell
-		if cell.x >= 0:
-			get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 		return
 	# release
 	if press_cell.x < 0:
@@ -400,6 +513,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_do_swap(start, cell)
 	else:
 		_on_board_tap(cell)
+
+func _board_rect() -> Rect2:
+	return Rect2(board_origin, Vector2(cell_size, cell_size) * Vector2(board.width, board.height))
 
 func _pos_to_cell(pos: Vector2) -> Vector2i:
 	var local := pos - board_origin
@@ -526,7 +642,7 @@ func _resolve_all(origin: Vector2i) -> void:
 			c.special = int(sp["special"])
 			var vv = views[sp["cell"].y][sp["cell"].x]
 			if vv != null:
-				vv.set_data(c.color, c.special)
+				vv.set_data(c.color, c.special, c.blocker)
 		var fall := board.gravity()
 		var new_cells := board.refill()
 		await _animate_fall(fall, new_cells)
@@ -731,15 +847,28 @@ func _update_hud() -> void:
 	if score_label == null:
 		return
 	score_label.text = str(score)
-	coins_label.text = str(SaveManager.data.get("coins", 0))
+	coins_label.text = "● %d" % int(SaveManager.data.get("coins", 0))
+	if score_bar != null:
+		var has_target := target_score > 0 and not endless
+		score_bar.visible = has_target
+		if has_target:
+			score_bar.value = clampf(float(score) / float(target_score), 0.0, 1.0)
+	if target_label != null:
+		if target_score > 0 and not endless:
+			target_label.text = "/ %d" % target_score
+		elif endless:
+			target_label.text = "ENDLESS"
+		else:
+			target_label.text = ""
 	if endless:
-		moves_label.text = "Score as high as you can!"
+		moves_label.text = "SCORE AS HIGH AS YOU CAN!"
 	elif mode == "time":
-		moves_label.text = "Time mode"
+		moves_label.text = "TIME MODE"
 	else:
-		moves_label.text = "Moves %d" % moves_left
+		moves_label.text = "MOVES %d" % moves_left
 	if mode != "time":
 		time_label.text = ""
+	time_label.visible = mode == "time"
 	_update_objectives()
 
 func _update_objectives() -> void:
@@ -763,15 +892,13 @@ func _update_objectives() -> void:
 		elif t == "color":
 			txt = "COLLECT %d" % target
 		objective_labels[i].text = txt
-		objective_labels[i].add_theme_color_override("font_color", Palette.GREEN if prog >= target else Palette.TEXT)
+		objective_labels[i].add_theme_color_override("font_color", Color("1f9d52") if prog >= target else Palette.INK)
 
 func _update_booster_button(id: String) -> void:
-	var b: Button = booster_buttons.get(id, null)
+	var b = booster_buttons.get(id, null)
 	if b == null:
 		return
-	var count := SaveManager.booster_count(id)
-	b.text = "%s\nx%d" % [id.replace("_", " ").to_upper(), count]
-	b.disabled = count <= 0
+	b.set_count(SaveManager.booster_count(id))
 
 func _show_combo(n: int) -> void:
 	var texts := ["", "", "COMBO x2!", "SUGAR RUSH x3!", "SWEET x4!", "INSANE x5!", "LEGENDARY!"]
