@@ -451,7 +451,7 @@ func _process(delta: float) -> void:
 		if time_left < 0.0:
 			time_left = 0.0
 		if time_label != null:
-			time_label.text = "Time %d" % int(ceil(time_left))
+			time_label.text = "TIME %d" % int(ceil(time_left))
 		if time_left <= 0.0:
 			_finish(false)
 			return
@@ -863,12 +863,13 @@ func _update_hud() -> void:
 	if endless:
 		moves_label.text = "SCORE AS HIGH AS YOU CAN!"
 	elif mode == "time":
-		moves_label.text = "TIME MODE"
+		moves_label.text = "BEAT THE CLOCK"
 	else:
 		moves_label.text = "MOVES %d" % moves_left
 	if mode != "time":
 		time_label.text = ""
 	time_label.visible = mode == "time"
+	time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if mode == "time" else Control.SIZE_FILL
 	_update_objectives()
 
 func _update_objectives() -> void:

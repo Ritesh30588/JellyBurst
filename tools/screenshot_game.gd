@@ -8,13 +8,16 @@ func _ready() -> void:
 	get_window().size = Vector2i(720, 1280)
 	var lvl := 1
 	var screen_name := "game"
+	var game_mode := "classic"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--level="):
 			lvl = int(a.get_slice("=", 1))
 		elif a.begins_with("--screen="):
 			screen_name = a.get_slice("=", 1)
+		elif a.begins_with("--mode="):
+			game_mode = a.get_slice("=", 1)
 	if screen_name == "game":
-		GameState.start_level(lvl, "classic")
+		GameState.start_level(lvl, game_mode)
 	var path := "res://scripts/ui/%s.gd" % screen_name
 	var screen: Control = load(path).new()
 	add_child(screen)
