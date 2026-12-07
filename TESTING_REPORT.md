@@ -88,8 +88,8 @@ Effects implemented and reviewed in these frames:
 |-------|--------|
 | GitHub Actions run | **success** (`Build Android APK`) |
 | Artifact | `JellyBurst-debug-apk` downloaded |
-| File | `build\JellyBurst-debug.apk` — 58,406,457 bytes (55.7 MB) |
-| Build source | commit `dbe1e03` — Actions run `47745850982` |
+| File | `build\JellyBurst-debug.apk` - 58,439,746 bytes (55.7 MB) |
+| Build source | commit `ee5bdc7` - Actions run `47749325227` |
 | Archive integrity | 201 zip entries; `AndroidManifest.xml`, `resources.arsc`, `classes.dex` present |
 | Native libs | `lib/arm64-v8a/libgodot_android.so` + `lib/armeabi-v7a/libgodot_android.so` |
 | Signature | `META-INF/ANDROIDD.RSA`, `ANDROIDD.SF`, `MANIFEST.MF` |
